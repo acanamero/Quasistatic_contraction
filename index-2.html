@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quasi-static contraction</title>
+<meta name="description" content="Interactive animation: why a contracting star can be treated as being in hydrostatic equilibrium. A one-zone model with gravity, pressure and energy loss, compared with the quasi-static solution.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:dark;--bg:#000;--ink:#f5f5f7;--soft:#a1a1a6;--line:#2c2c2e;--fill:#1c1c1e;--blue:#3f9bff;--coral:#ff7d4d;--g:max(5vw,20px)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Helvetica Neue",Arial,sans-serif;letter-spacing:-.012em;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+h2{font-size:clamp(32px,4vw,48px);line-height:1.06;letter-spacing:-.03em;font-weight:600;text-wrap:balance}
+button{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.scroll{overflow-x:auto;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--ink) var(--p,50%),#3a3a3c var(--p,50%))}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--ink) var(--p,50%),#3a3a3c var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+nav{display:flex;align-items:center;height:56px;padding:0 var(--g);max-width:calc(1240px + 2*var(--g));margin:0 auto}
+nav h1{font-size:19px;font-weight:600;letter-spacing:-.02em}
+#lab{display:grid;grid-template-columns:380px minmax(0,1fr);gap:clamp(24px,4vw,64px);max-width:calc(1240px + 2*var(--g));margin:0 auto;padding:clamp(12px,4vh,48px) var(--g) 0;align-items:center}
+#panel{display:grid;gap:18px}
+#panel h2{font-size:clamp(32px,3.4vw,42px)}
+#body{color:#d2d2d7}
+.ctl label{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.ctl output{color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button{min-height:40px;padding:0 16px;border-radius:99px;background:var(--fill);font-size:15px;transition:background .3s}
+.btns button:hover{background:#2c2c2e}
+.btns button.main{background:var(--ink);color:#000}
+#mode{color:var(--soft);font-size:15px;min-height:46px}
+#viz{display:grid;gap:14px}
+#star{display:block;width:100%;height:clamp(300px,46svh,480px)}
+#meter{display:grid;gap:6px}
+#meter .top{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+#meter .top span:last-child{color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+#bar{position:relative;height:10px;border-radius:10px;background:var(--fill);overflow:hidden}
+#fillb{position:absolute;inset:0 auto 0 0;width:0;border-radius:10px;background:linear-gradient(90deg,var(--blue),#8ec3ff 70%,var(--coral))}
+#ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}
+#plot{display:block;width:100%;height:clamp(190px,24svh,250px)}
+@media(max-width:960px){#lab{grid-template-columns:1fr}#viz{order:-1}}
+</style>
+<nav><h1>Quasi-static contraction</h1></nav>
+<main>
+<section id="lab" aria-label="Simulation">
+  <div id="panel">
+    <h2>It contracts without leaving equilibrium</h2>
+    <p id="body">The star loses energy and shrinks, yet gravity and pressure almost cancel at every moment. The bar below measures how much they fail to cancel.</p>
+    <div class="ctl">
+      <label for="sl"><span>Rate of energy loss</span><output id="ol"></output></label>
+      <input type="range" id="sl" min="0" max="1" step="any" aria-label="Rate of energy loss">
+    </div>
+    <div class="btns">
+      <button id="bplay" class="main">Pause</button>
+      <button id="bkick">Give it a push</button>
+      <button id="bpres">Remove the pressure</button>
+      <button id="breset">Restart</button>
+    </div>
+    <p id="mode" aria-live="polite"></p>
+  </div>
+  <div id="viz">
+    <canvas id="star" role="img" aria-label="Cross-section of the star, with gravity and pressure arrows on its surface"></canvas>
+    <div id="meter">
+      <div class="top"><span>Imbalance, |R̈| / g</span><span id="mv"></span></div>
+      <div id="bar"><div id="fillb"></div></div>
+      <div id="ticks"><span>10⁻¹²</span><span>10⁻⁹</span><span>10⁻⁶</span><span>10⁻³</span><span>1</span></div>
+    </div>
+    <canvas id="plot" role="img" aria-label="Radius against time: simulation and quasi-static solution"></canvas>
+  </div>
+</section>
+
+<style>
+.band{padding:clamp(64px,9vw,112px) var(--g) 0}
+.band>div{max-width:1240px;margin:0 auto}
+.lead{color:var(--soft);font-size:clamp(18px,1.7vw,21px);line-height:1.45;max-width:64ch;margin-top:16px}
+dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin:40px 0 0}
+dt{color:var(--soft);font-size:15px}
+dd{margin:4px 0 0;font-size:clamp(28px,3.4vw,44px);font-weight:600;letter-spacing:-.035em;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+dd.k{color:var(--blue)}
+.note{color:var(--soft);font-size:16px;max-width:70ch;margin-top:24px}
+#steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:40px}
+#steps article{background:var(--fill);border-radius:28px;padding:clamp(22px,3vw,36px);display:grid;gap:12px;align-content:start}
+#steps .m{min-height:80px;display:flex;align-items:center;font-size:clamp(15px,1.6vw,19px)}
+#steps h3{font-size:21px;font-weight:600;letter-spacing:-.02em}
+#steps p{color:var(--soft);font-size:16px}
+footer{padding:clamp(64px,8vw,104px) var(--g) 48px;color:var(--soft);font-size:14px}
+footer p{max-width:1240px;margin:0 auto 10px}
+@media(max-width:760px){dl{grid-template-columns:1fr;gap:18px}#steps{grid-template-columns:1fr}}
+</style>
+<section class="band"><div>
+  <h2>Two very different clocks</h2>
+  <p class="lead">The star corrects any imbalance on the dynamical time, roughly the time a pressure wave takes to cross it. It loses energy on the Kelvin-Helmholtz time. When the second is vastly longer, the star has time to readjust billions of times while it shrinks.</p>
+  <dl>
+    <div><dt>Dynamical time of the Sun, √(R³/GM)</dt><dd id="d1"></dd></div>
+    <div><dt>Kelvin-Helmholtz, GM²/(RL)</dt><dd id="d2"></dd></div>
+    <div><dt>Imbalance, ~(t<sub>dyn</sub>/t<sub>KH</sub>)²</dt><dd class="k" id="d3"></dd></div>
+  </dl>
+  <p class="note">The acceleration of the contraction is of order R/t<sub>KH</sub>², and gravity of order R/t<sub>dyn</sub>². Their ratio measures how far the star is from equilibrium, and for the Sun it is about 10⁻²⁴: impossible to notice. In the simulation the clocks differ by at most a few thousand, and even so the imbalance is already tiny.</p>
+</div></section>
+
+<section class="band"><div>
+  <h2>Working out the problem</h2>
+  <div id="steps">
+    <article><div class="m scroll" data-tx="\rho\,\ddot r=-\frac{dP}{dr}-\frac{Gm\rho}{r^2}"></div><h3>The full equation</h3><p>Hydrostatic equilibrium is the case r̈ = 0. If r̈ is negligible compared with g, it can be used even though the star moves.</p></article>
+    <article><div class="m scroll" data-tx="E=\tfrac12\Omega=-\frac{\alpha GM^2}{2R}"></div><h3>Virial theorem</h3><p>Valid because the star stays in equilibrium. For a monatomic ideal gas and uniform density, α = 3/5.</p></article>
+    <article><div class="m scroll" data-tx="L=-\frac{dE}{dt}\;\Rightarrow\;\dot R=-\frac{2LR^2}{\alpha GM^2}"></div><h3>Radiated energy</h3><p>Only half of the gravitational energy released is radiated; the other half heats the star. It loses energy and still gets hotter.</p></article>
+    <article><div class="m scroll" data-tx="R(t)=\frac{R_0}{1+t/\tau},\qquad \dot R(t)=-\frac{R_0/\tau}{(1+t/\tau)^2}"></div><h3>Solution</h3><p>With τ = αGM²/(2LR₀). For α = 3/5 this gives τ = 3GM²/(10LR₀), which is the Kelvin-Helmholtz time up to a factor of order unity.</p></article>
+  </div>
+</div></section>
+<footer>
+<p>The model. It is a one-zone star: R̈ = 2U/R − GM/R² for a monatomic ideal gas, with U the thermal energy. As it is compressed the gas heats up adiabatically (U̇ = −2UṘ/R), and it also loses energy at the rate L. Units are G = M = R₀ = 1, in which the initial dynamical time is 1. Oscillations after a push are slightly damped, as in a real star.</p>
+<p>The dashed curve is the quasi-static solution, R = R₀/(1 + t/τ) with α = 1, which is what this model gives. Playback is sped up so the contraction lasts about fifteen seconds, and it slows down by itself after a push or when the pressure is removed.</p>
+</footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const es=(x,d)=>x.toLocaleString('en',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sup=n=>String(n).replace(/./g,s=>'⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(s)]);
+const sci=(x,d=1)=>{if(!x)return '0';let e=Math.floor(Math.log10(Math.abs(x))),m=x/10**e;if(+m.toFixed(d)>=10){m/=10;e++}return es(m,d)+' × 10'+sup(e)};
+document.querySelectorAll('[data-tx]').forEach(e=>{if(window.katex)katex.render(e.dataset.tx,e,{displayMode:true,throwOnError:false})});
+
+/* ── numbers for the Sun ── */
+{const G=6.674e-11,M=1.989e30,R=6.957e8,L=3.828e26,yr=3.156e7,td=Math.sqrt(R**3/(G*M)),tk=G*M*M/(R*L);
+ $('d1').textContent=es(td/60,0)+' min';$('d2').textContent=sci(tk/yr,1)+' years';$('d3').textContent='~'+sci((td/tk)**2,0);}
+
+/* ── model: G = M = R0 = 1 ── */
+const LMIN=1e-4,LMAX=.3,DAMP=.03,REND=.3;
+const S={L:2e-3,R:1,V:0,U:.5,t:0,P:true,run:true,done:0};
+let speed=1,slow=0,hist=[];
+const toL=v=>LMIN*(LMAX/LMIN)**v,toV=L=>Math.log(L/LMIN)/Math.log(LMAX/LMIN);
+const base=()=>(1/REND-1)/(2*S.L)/14;            // t_dyn per real second
+function acc(R,V,U){return 2*U/R-1/R**2-(S.P?DAMP*(V+2*S.L*R*R):0)}
+function der(R,V,U){return [V,acc(R,V,U),S.P?-2*U*V/R-S.L:0]}
+function step(h){
+  const {R,V,U}=S,a=der(R,V,U),b=der(R+h/2*a[0],V+h/2*a[1],U+h/2*a[2]),c=der(R+h/2*b[0],V+h/2*b[1],U+h/2*b[2]),d=der(R+h*c[0],V+h*c[1],U+h*c[2]);
+  S.R+=h/6*(a[0]+2*b[0]+2*c[0]+d[0]);S.V+=h/6*(a[1]+2*b[1]+2*c[1]+d[1]);S.U=Math.max(0,U+h/6*(a[2]+2*b[2]+2*c[2]+d[2]));S.t+=h;
+}
+function reset(){Object.assign(S,{R:1,V:-2*S.L,U:.5,t:0,P:true,done:0});slow=0;speed=base();hist=[[0,1]];note()}
+const qs=t=>1/(1+2*S.L*t);
+
+/* ── text ── */
+function note(){
+  const r=1/(2*S.L);
+  $('ol').textContent='t_KH / t_dyn ≈ '+es(r,r<10?1:0);
+  const sl=$('sl');sl.value=toV(S.L);sl.style.setProperty('--p',100*toV(S.L)+'%');
+  let m;
+  if(!S.P) m=S.done?'Without pressure, the star collapses in free fall in about t_dyn. For the Sun that would be roughly 30 minutes.':'Without pressure, nothing holds gravity back. Slow motion.';
+  else if(S.done) m='It has reached 30% of its initial radius by following the quasi-static curve.';
+  else if(slow>0) m='Slow motion: the star oscillates about equilibrium and settles back within a few t_dyn.';
+  else if(r<5) m='The two clocks are similar: the star cannot readjust in time, so it leaves the quasi-static curve and oscillates.';
+  else m='Energy loss is slow compared with the dynamical time, so the star follows the quasi-static curve almost exactly.';
+  $('mode').textContent=m;
+}
+$('sl').oninput=e=>{S.L=toL(+e.target.value);reset()};
+$('bplay').onclick=()=>{S.run=!S.run;$('bplay').textContent=S.run?'Pause':'Resume'};
+$('bkick').onclick=()=>{if(!S.P||S.done)reset();S.V-=.18;slow=6;note()};
+$('bpres').onclick=()=>{if(S.done)reset();S.P=false;S.U=0;slow=99;note()};
+$('breset').onclick=()=>{reset();S.run=true;$('bplay').textContent='Pause'};
+
+/* ── drawing ── */
+const cs=$('star'),cx=cs.getContext('2d'),cp=$('plot'),px=cp.getContext('2d');
+function fit(c,k){const w=c.clientWidth,h=c.clientHeight,d=Math.min(2,devicePixelRatio||1);if(c.width!==w*d||c.height!==h*d){c.width=w*d;c.height=h*d}k.setTransform(d,0,0,d,0,0);k.clearRect(0,0,w,h);return [w,h]}
+function arrow(k,x,y0,y1,col,w){const dir=Math.sign(y1-y0)||1,hd=Math.min(12,Math.abs(y1-y0));k.strokeStyle=k.fillStyle=col;k.lineWidth=w;k.lineCap='round';
+  k.beginPath();k.moveTo(x,y0);k.lineTo(x,y1-dir*hd*.8);k.stroke();k.beginPath();k.moveTo(x,y1);k.lineTo(x-7,y1-dir*hd);k.lineTo(x+7,y1-dir*hd);k.closePath();k.fill()}
+function drawStar(){
+  const [w,h]=fit(cs,cx),cxp=w/2,cy=h*.56,R0=Math.min(w*.3,h*.4),r=Math.max(2,S.R*R0),T=S.P?clamp(S.U*S.R*2,0,3):0;
+  // temperature ~ U: the colour brightens as it heats up
+  const heat=clamp(Math.log(Math.max(S.U,1e-3)/.5)/Math.log(6),0,1);
+  const glow=cx.createRadialGradient(cxp,cy,r*.3,cxp,cy,r*2.2);glow.addColorStop(0,`rgba(255,${180+60*heat},${120+120*heat},.28)`);glow.addColorStop(1,'rgba(0,0,0,0)');
+  cx.fillStyle=glow;cx.beginPath();cx.arc(cxp,cy,r*2.2,0,7);cx.fill();
+  const g=cx.createRadialGradient(cxp-r*.25,cy-r*.3,r*.05,cxp,cy,r);g.addColorStop(0,`rgb(255,${238+17*heat},${205+50*heat})`);g.addColorStop(.6,`rgb(255,${170+60*heat},${90+120*heat})`);g.addColorStop(1,`rgb(${220-40*heat},${110+70*heat},${60+140*heat})`);
+  cx.fillStyle=g;cx.beginPath();cx.arc(cxp,cy,r,0,7);cx.fill();
+  // initial radius
+  cx.setLineDash([4,6]);cx.strokeStyle='rgba(255,255,255,.28)';cx.lineWidth=1;cx.beginPath();cx.arc(cxp,cy,R0,0,7);cx.stroke();cx.setLineDash([]);
+  cx.font='13px -apple-system,BlinkMacSystemFont,Inter,Arial,sans-serif';cx.fillStyle='#a1a1a6';cx.textAlign='left';cx.textBaseline='middle';
+  cx.fillText('initial radius',cxp+R0*.72+8,cy+R0*.72+8);
+  // arrows on a surface element
+  const ex=cxp,ey=cy-r,len=Math.min(70,h*.16),pg=len,pp=len*clamp(2*S.U*S.R,0,2);
+  arrow(cx,ex-14,ey,ey+pg,'#ff7d4d',3);arrow(cx,ex+14,ey,ey-pp,'#3f9bff',3);
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(ex,ey,4.5,0,7);cx.fill();
+  cx.textAlign='right';cx.fillStyle='#ff7d4d';cx.fillText('gravity',ex-24,ey-12);
+  cx.textAlign='left';cx.fillStyle='#3f9bff';cx.fillText('pressure',ex+26,ey-Math.max(pp,14)*.6);
+  cx.textAlign='left';cx.fillStyle='#a1a1a6';cx.fillText('t = '+es(S.t,S.t<100?1:0)+' t_dyn',12,18);
+  cx.textAlign='right';cx.fillText('R = '+es(S.R,3)+' R₀',w-12,18);
+  if(slow>0&&!S.done){cx.textAlign='center';cx.fillStyle='#f5f5f7';cx.fillText('slow motion',w/2,18)}
+}
+function drawPlot(){
+  const [w,h]=fit(cp,px),L=44,Rr=14,Tp=12,B=32,pw=w-L-Rr,ph=h-Tp-B,tE=(1/REND-1)/(2*S.L)*1.08;
+  const X=t=>L+pw*Math.min(1,t/tE),Y=r=>Tp+ph*(1-r/1.1);
+  px.font='13px -apple-system,BlinkMacSystemFont,Inter,Arial,sans-serif';px.fillStyle='#a1a1a6';px.strokeStyle='#2c2c2e';px.lineWidth=1;px.textBaseline='middle';
+  [0,.25,.5,.75,1].forEach(r=>{px.beginPath();px.moveTo(L,Y(r));px.lineTo(L+pw,Y(r));px.stroke();px.textAlign='right';px.fillText(es(r,2).replace(/\.?0+$/,'').replace(/\.$/,'')||'0',L-8,Y(r))});
+  px.textAlign='left';px.fillText('R / R₀',L+6,Tp+8);px.textAlign='right';px.fillText('time →',L+pw,Tp+ph+20);
+  px.setLineDash([6,6]);px.strokeStyle='rgba(63,155,255,.9)';px.lineWidth=2;px.beginPath();for(let i=0;i<=200;i++){const t=tE*i/200;i?px.lineTo(X(t),Y(qs(t))):px.moveTo(X(t),Y(qs(t)))}px.stroke();px.setLineDash([]);
+  px.strokeStyle='#f5f5f7';px.lineWidth=2.2;px.beginPath();hist.forEach(([t,r],i)=>i?px.lineTo(X(t),Y(r)):px.moveTo(X(t),Y(r)));px.stroke();
+  const t=S.t;px.fillStyle='#fff';px.beginPath();px.arc(X(t),Y(clamp(S.R,0,1.1)),4,0,7);px.fill();
+  px.textAlign='left';px.fillStyle='#3f9bff';px.fillText('quasi-static',X(tE*.62)+6,Y(qs(tE*.62))-14);
+}
+function meter(){
+  const a=Math.abs(2*S.U/S.R-1/S.R**2)*S.R**2,v=a>0?clamp((Math.log10(a)+12)/12,0,1):0;
+  $('fillb').style.width=100*v+'%';$('mv').textContent=a<1e-12?'< 10⁻¹²':sci(a,1);
+}
+
+/* ── loop ── */
+let last=0;
+function frame(t){
+  requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||.016);last=t;
+  if(S.run&&!S.done){
+    const target=slow>0?(S.P?1.4:.45):base();speed=Math.exp(Math.log(speed)+(Math.log(target)-Math.log(speed))*(still?1:1-Math.exp(-dt*(slow>0?9:2.5))));
+    if(slow>0&&slow<90){slow-=dt;if(slow<=0)note()}
+    let left=speed*dt;const h=Math.min(.01,S.P?.01:.002);
+    while(left>0){const s=Math.min(h,left);step(s);left-=s;if(S.R<(S.P?REND:.04)){S.done=1;break}}
+    const lt=hist[hist.length-1];if(!lt||S.t-lt[0]>(1/REND-1)/(2*S.L)/600||slow>0)hist.push([S.t,S.R]);
+    if(S.done){note();setTimeout(()=>{if(S.done&&S.run)reset()},S.P?2600:4200)}
+  }
+  drawStar();drawPlot();meter();
+}
+reset();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
